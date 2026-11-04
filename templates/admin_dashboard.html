@@ -24,6 +24,14 @@
           </div>
         </div>
         <div class="flex gap-2">
+          <!-- NEW: Batch / Program filter -->
+          <div class="filter-group" style="min-width: 220px;">
+            <select id="dataFilterSelect" class="form-control form-select" onchange="changeDataFilter(this.value)">
+              <option value="">All Batches</option>
+              <option value="oosc_3_0">OoSC 3.0 (2025-26)</option>
+              <option value="oosc_3_0_extension">OoSC 3.0 Extn (2026-27)</option>
+            </select>
+          </div>
           <button class="btn btn-primary" onclick="exportData()">
             <i class="fas fa-file-export btn-icon"></i> Extract Data
           </button>
@@ -287,6 +295,16 @@
                       <option value="Retail">Retail</option>
                     </select>
                   </div>
+
+                  <!-- NEW: Batch / Program filter inside modal (kept in sync with header selector) -->
+                  <div class="filter-group">
+                    <label class="form-label">Batch</label>
+                    <select id="modalDataFilter" name="data_filter" class="form-control form-select">
+                      <option value="">All Batches</option>
+                      <option value="oosc_3_0">OoSC 3.0 (2025-26)</option>
+                      <option value="oosc_3_0_extension">OoSC 3.0 Extn (2026-27)</option>
+                    </select>
+                  </div>
                 </div>
 
                 <!-- Gender Statistics Section -->
@@ -414,13 +432,43 @@
       Solan: [
         "Arki",
         "Dharampur",
-        "Dhundan",
+        "Dhandun",
         "Kandaghat",
         "Nalagarh",
         "Ramshehar",
       ],
       Una: ["Amb", "Gagret-1", "Haroli", "Jol", "Una"],
     };
+
+    // ---- NEW: Batch / Program (OoSC 3.0 vs OoSC 3.0 Extension) filter helpers ----
+
+    // Reloads the whole dashboard with the chosen batch filter applied,
+    // so the stat cards (total_records, training_counts, etc.) reflect it server-side.
+    function changeDataFilter(value) {
+      const url = new URL(window.location.href);
+      if (value) {
+        url.searchParams.set("data_filter", value);
+      } else {
+        url.searchParams.delete("data_filter");
+      }
+      window.location.href = url.toString();
+    }
+
+    // Reads the current data_filter from the URL (used to keep modal/export in sync
+    // with whatever batch is selected on the main dashboard).
+    function getActiveDataFilter() {
+      return new URLSearchParams(window.location.search).get("data_filter") || "";
+    }
+
+    // On load, preselect both the header dropdown and the modal's dropdown
+    // to match the current URL's data_filter param.
+    function initDataFilterSelects() {
+      const current = getActiveDataFilter();
+      const headerSelect = document.getElementById("dataFilterSelect");
+      const modalSelect = document.getElementById("modalDataFilter");
+      if (headerSelect) headerSelect.value = current;
+      if (modalSelect) modalSelect.value = current;
+    }
 
     // Function to update centers in modal based on selected district
     function updateModalCenters() {
@@ -489,6 +537,10 @@
         '<option value="">All Centers</option>';
       document.getElementById("modalCenter").disabled = true;
 
+      // NEW: re-sync the batch filter dropdown inside the modal after the form reset
+      const modalDataFilterSelect = document.getElementById("modalDataFilter");
+      if (modalDataFilterSelect) modalDataFilterSelect.value = getActiveDataFilter();
+
       // Reset gender stats to loading state
       updateGenderStats({
         total: 0,
@@ -497,7 +549,7 @@
         other: { count: 0, percentage: 0 }
       });
 
-      loadModalData(type);
+      loadModalData(type, "", "", "", "", "", getActiveDataFilter());
 
       // Show modal
       modal.style.display = "block";
@@ -527,7 +579,8 @@
       center = "",
       gender = "",
       trade = "",
-      date = ""
+      date = "",
+      dataFilter = ""
     ) {
       const tableBody = document.getElementById("modalTableBody");
       tableBody.innerHTML =
@@ -541,9 +594,13 @@
         other: { count: 0, percentage: 0 }
       });
 
-      // AJAX request to get filtered data (with date parameter)
+      // Fall back to whatever batch filter is currently active on the dashboard
+      // if the caller didn't explicitly pass one.
+      const activeDataFilter = dataFilter || getActiveDataFilter();
+
+      // AJAX request to get filtered data (with date + data_filter parameters)
       fetch(
-        `/admin_dashboard/modal_data?type=${type}&district=${district}&center=${center}&gender=${gender}&trade=${trade}&date=${date}`
+        `/admin_dashboard/modal_data?type=${type}&district=${district}&center=${center}&gender=${gender}&trade=${trade}&date=${date}&data_filter=${activeDataFilter}`
       )
         .then((response) => {
           if (!response.ok) {
@@ -691,6 +748,9 @@
 
     // Initialize the form when DOM is loaded
     document.addEventListener("DOMContentLoaded", function () {
+      // NEW: sync batch filter dropdowns with the current URL
+      initDataFilterSelects();
+
       // Modal form district-center relationship
       document
         .getElementById("modalDistrict")
@@ -725,55 +785,34 @@
           const gender = this.elements.gender.value;
           const trade = this.elements.trade.value;
           const date = this.elements.date ? this.elements.date.value : "";
+          // NEW: read the batch filter chosen inside the modal (defaults to header's selection)
+          const dataFilter = this.elements.data_filter
+            ? this.elements.data_filter.value
+            : getActiveDataFilter();
 
-          loadModalData(type, district, center, gender, trade, date);
+          loadModalData(type, district, center, gender, trade, date, dataFilter);
         });
 
       // Debugging
       console.log("Initialization complete");
     });
 
-    // ============================================
-    // FIXED: Export Modal Data Functionality
-    // ============================================
+    // Export Modal Data Functionality
     document
       .getElementById("exportModalDataBtn")
       .addEventListener("click", function () {
         const form = document.getElementById("modalFilterForm");
         const type = document.getElementById("trainingModal").dataset.type;
+        // NEW: include the batch filter in the export URL
+        const dataFilter = form.data_filter ? form.data_filter.value : getActiveDataFilter();
 
-        // Get all form values
-        const district = form.district.value;
-        const center = form.center.value;
-        const gender = form.gender.value;
-        const trade = form.trade.value;
-
-        // FIXED: Get date value (only exists for attendance modal)
-        const dateInput = form.elements.date;
-        const date = dateInput ? dateInput.value : "";
-
-        // Build URL with ALL filters using URLSearchParams
-        const params = new URLSearchParams();
-
-        // Always add type
-        params.append('type', type);
-
-        // Add other parameters only if they have values
-        if (district) params.append('district', district);
-        if (center) params.append('center', center);
-        if (gender) params.append('gender', gender);
-        if (trade) params.append('trade', trade);
-        if (date) params.append('date', date);  // CRITICAL FIX: Include date parameter
-
-        console.log('Exporting with params:', params.toString()); // Debug log
+        // Build URL with filters
+        const url = `/export_filtered_data?type=${type}&district=${form.district.value}&center=${form.center.value}&gender=${form.gender.value}&trade=${form.trade.value}&data_filter=${dataFilter}`;
 
         // Trigger download
-        window.location.href = `/export_filtered_data?${params.toString()}`;
+        window.location.href = url;
       });
 
-    // ============================================
-    // FIXED: Main exportData function
-    // ============================================
     function exportData() {
       // Get current filters from the modal (if open)
       let filters = {};
@@ -782,25 +821,28 @@
       if (modal.style.display === "block") {
         // If modal is open, use modal filters
         const form = document.getElementById("modalFilterForm");
-        const dateInput = form.elements.date;
-
         filters = {
           type: modal.dataset.type,
           district: form.district.value,
           center: form.center.value,
           gender: form.gender.value,
           trade: form.trade.value,
-          date: dateInput ? dateInput.value : "",  // FIXED: Include date
+          other_trainings:
+            form.querySelector('[name="other_trainings"]')?.value || "",
+          // NEW
+          data_filter: form.data_filter ? form.data_filter.value : getActiveDataFilter(),
         };
       } else {
-        // Otherwise use empty/default filters
+        // Otherwise use empty/default filters, but keep the active dashboard batch filter
         filters = {
           type: "total",
           district: "",
           center: "",
           gender: "",
           trade: "",
-          date: "",
+          other_trainings: "",
+          // NEW
+          data_filter: getActiveDataFilter(),
         };
       }
 
@@ -809,8 +851,6 @@
       for (const [key, value] of Object.entries(filters)) {
         if (value) params.append(key, value);
       }
-
-      console.log('Exporting with params:', params.toString()); // Debug log
 
       // Trigger download
       window.location.href = `/export_filtered_data?${params.toString()}`;
