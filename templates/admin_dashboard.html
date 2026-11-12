@@ -440,6 +440,21 @@
       }
     }
 
+    /* NEW: For the OoSC 3.0 Extn (2026-27) batch, One to One Counselling,
+       Group Counselling, OJT Status and Industrial Visit don't apply, so
+       hide those columns in the modal table (matches the stat cards that
+       are already hidden for this batch on the main dashboard). */
+    #modalTable.hide-extension-cols thead th:nth-child(14),
+    #modalTable.hide-extension-cols thead th:nth-child(15),
+    #modalTable.hide-extension-cols thead th:nth-child(16),
+    #modalTable.hide-extension-cols thead th:nth-child(18),
+    #modalTable.hide-extension-cols tbody td:nth-child(14),
+    #modalTable.hide-extension-cols tbody td:nth-child(15),
+    #modalTable.hide-extension-cols tbody td:nth-child(16),
+    #modalTable.hide-extension-cols tbody td:nth-child(18) {
+      display: none;
+    }
+
     @media (max-width: 640px) {
       .admin-title h1 {
         font-size: 2rem;
@@ -832,7 +847,7 @@
             </div>
 
             <div class="modal-table-container">
-              <table>
+              <table id="modalTable">
                 <thead>
                   <tr>
                     <th>CAN ID</th>
@@ -1021,6 +1036,15 @@
       if (modalSelect) modalSelect.value = current;
     }
 
+    // NEW: Hide/show the One to One Counselling, Group Counselling,
+    // OJT Status and Industrial Visit columns in the modal table based on
+    // the active batch filter (they don't apply to OoSC 3.0 Extn 2026-27).
+    function applyModalColumnVisibility(dataFilter) {
+      const table = document.getElementById("modalTable");
+      if (!table) return;
+      table.classList.toggle("hide-extension-cols", dataFilter === "oosc_3_0_extension");
+    }
+
     // Function to update centers in modal based on selected district
     function updateModalCenters() {
       const districtSelect = document.getElementById("modalDistrict");
@@ -1093,6 +1117,9 @@
       const modalDataFilterSelect = document.getElementById("modalDataFilter");
       if (modalDataFilterSelect) modalDataFilterSelect.value = getActiveDataFilter();
 
+      // Hide/show batch-irrelevant columns to match the active batch filter
+      applyModalColumnVisibility(getActiveDataFilter());
+
       // Reset gender stats to loading state
       updateGenderStats({
         total: 0,
@@ -1153,6 +1180,10 @@
       // Fall back to whatever batch filter is currently active on the dashboard
       // if the caller didn't explicitly pass one.
       const activeDataFilter = dataFilter || getActiveDataFilter();
+
+      // Keep the batch-irrelevant columns hidden/shown in sync, in case the
+      // modal's own batch dropdown was changed before "Apply Filters"
+      applyModalColumnVisibility(activeDataFilter);
 
       // AJAX request to get filtered data (with date + data_filter parameters)
       fetch(
