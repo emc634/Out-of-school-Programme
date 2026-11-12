@@ -90,8 +90,8 @@ def student_signup():
             flash("Candidate must be atleast 14 to sign up", "error")
             return redirect(url_for("student_signup"))
 
-        if age >= 18:
-            flash("Candidate must be below 18 to sign up", "error")
+        if age >= 20:
+            flash("Candidate must be below 20 to sign up", "error")
             return redirect(url_for("student_signup"))
 
         password_hash = password
@@ -111,9 +111,9 @@ def student_signup():
                 return redirect(url_for("student_signup"))
 
             cursor.execute("""
-                INSERT INTO students 
-                (can_id, student_name, batch_id, father_name, mother_name, 
-                 mobile, trade, religion, category, dob, district, center, gender, password) 
+                INSERT INTO students
+                (can_id, student_name, batch_id, father_name, mother_name,
+                 mobile, trade, religion, category, dob, district, center, gender, password)
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """, (can_id, student_name, batch_id, father_name, mother_name,
                   mobile, trade, religion, category, dob, district, center, gender, password_hash))
@@ -564,7 +564,7 @@ def dashboard():
             # Update attendance in student_training
             new_attendance = current_attendance + 1
             cursor.execute("""
-                UPDATE student_training 
+                UPDATE student_training
                 SET attendance = %s, last_attendance_date = %s
                 WHERE can_id = %s
             """, (new_attendance, today_ist, can_id))
@@ -597,9 +597,9 @@ def dashboard():
         cursor = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
 
         cursor.execute('''
-            SELECT st.single_counselling, st.group_counselling, st.total_days, 
+            SELECT st.single_counselling, st.group_counselling, st.total_days,
                 st.attendance, st.last_attendance_date,
-                st.ojt, st.industrial_visit, st.assessment, st.guest_lecture, 
+                st.ojt, st.industrial_visit, st.assessment, st.guest_lecture,
                 st.school_enrollment, st.other_trainings, s.trade
             FROM student_training st
             JOIN students s ON st.can_id = s.can_id
@@ -676,14 +676,16 @@ def admin_dashboard():
         'assessment', 'industrial_visit', 'other_trainings'
     ]}
 
-    # NEW: Batch/program filter - '' (all), 'oosc_3_0' (2025 registrations),
+    # Batch/program filter - '' (all), 'oosc_3_0' (2025 registrations),
     # 'oosc_3_0_extension' (2026-27 registrations), keyed off students.created_date
     data_filter = request.args.get('data_filter', '').strip()
 
     default_counts = {
         'total_students': 0, 'single_completed': 0, 'group_completed': 0,
         'ojt_completed': 0, 'guest_lecture_completed': 0, 'industrial_visit_completed': 0,
-        'assessment_completed': 0, 'school_enrollment_count': 0, 'other_training_completed': 0
+        'assessment_completed': 0, 'school_enrollment_count': 0, 'other_training_completed': 0,
+        # NEW: Certificate Completed
+        'certificate_completed': 0
     }
 
     try:
@@ -692,7 +694,7 @@ def admin_dashboard():
 
         # --- Training counts query ---
         training_query = """
-            SELECT 
+            SELECT
                 COUNT(*) AS total_students,
                 SUM(CASE WHEN st.single_counselling = 'Completed' THEN 1 ELSE 0 END) AS single_completed,
                 SUM(CASE WHEN st.group_counselling = 'Completed' THEN 1 ELSE 0 END) AS group_completed,
@@ -701,14 +703,15 @@ def admin_dashboard():
                 SUM(CASE WHEN st.industrial_visit = 'Completed' THEN 1 ELSE 0 END) AS industrial_visit_completed,
                 SUM(CASE WHEN st.assessment = 'Completed' THEN 1 ELSE 0 END) AS assessment_completed,
                 SUM(CASE WHEN st.school_enrollment IS NOT NULL AND st.school_enrollment <> '' THEN 1 ELSE 0 END) AS school_enrollment_count,
-                SUM(CASE WHEN st.other_trainings IS NOT NULL AND st.other_trainings <> 'Not Completed' THEN 1 ELSE 0 END) AS other_training_completed
+                SUM(CASE WHEN st.other_trainings IS NOT NULL AND st.other_trainings <> 'Not Completed' THEN 1 ELSE 0 END) AS other_training_completed,
+                SUM(CASE WHEN st.certificate = 'Completed' THEN 1 ELSE 0 END) AS certificate_completed
             FROM students s
             LEFT JOIN student_training st ON s.can_id = st.can_id
             WHERE 1=1
         """
         params = []
 
-        # NEW: apply batch filter based on students.created_date year
+        # apply batch filter based on students.created_date year
         if data_filter == 'oosc_3_0':
             training_query += " AND EXTRACT(YEAR FROM s.created_date) = 2025"
         elif data_filter == 'oosc_3_0_extension':
@@ -750,10 +753,10 @@ def admin_dashboard():
 
         # --- TODAY'S attendance count using attendance_date ---
         today = get_ist_date()  # Should return YYYY-MM-DD
-        
+
         # Build attendance query with same filters
         attendance_query = """
-            SELECT COUNT(*) 
+            SELECT COUNT(*)
             FROM daily_attendance da
             JOIN students s ON da.can_id = s.can_id
             LEFT JOIN student_training st ON s.can_id = st.can_id
@@ -761,7 +764,7 @@ def admin_dashboard():
         """
         attendance_params = [today]
 
-        # NEW: apply the same batch filter to the attendance query
+        # apply the same batch filter to the attendance query
         if data_filter == 'oosc_3_0':
             attendance_query += " AND EXTRACT(YEAR FROM s.created_date) = 2025"
         elif data_filter == 'oosc_3_0_extension':
@@ -773,7 +776,7 @@ def admin_dashboard():
             if value:
                 attendance_query += f" AND {condition}"
                 attendance_params.append(value.strip())
-        
+
         if current_filters.get('school'):
             if current_filters['school'] == "Enrolled":
                 attendance_query += " AND st.school_enrollment IS NOT NULL AND TRIM(st.school_enrollment) <> ''"
@@ -786,7 +789,7 @@ def admin_dashboard():
             else:
                 attendance_query += " AND LOWER(TRIM(st.other_trainings)) = LOWER(%s)"
                 attendance_params.append(current_filters['other_trainings'].strip())
-        
+
         cursor.execute(attendance_query, attendance_params)
         todays_attendance_count = cursor.fetchone()[0] or 0
         total_records = training_counts.get('total_students', 0)
@@ -828,7 +831,7 @@ def modal_data():
     trade = request.args.get('trade', '').strip()
     date_filter = request.args.get('date', '').strip()
 
-    # NEW: Batch/program filter, mirrors admin_dashboard()
+    # Batch/program filter, mirrors admin_dashboard()
     data_filter = request.args.get('data_filter', '').strip()
 
     # Get additional dashboard filters
@@ -848,16 +851,16 @@ def modal_data():
         if training_type == 'todays_attendance':
             base_query = """
                 SELECT DISTINCT
-                    s.*, 
-                    st.single_counselling, st.group_counselling, st.ojt, st.guest_lecture, 
-                    st.industrial_visit, st.assessment, st.assessment_date, st.school_enrollment, 
-                    st.total_days, st.attendance, st.other_trainings, st.udsi,
+                    s.*,
+                    st.single_counselling, st.group_counselling, st.ojt, st.guest_lecture,
+                    st.industrial_visit, st.assessment, st.assessment_date, st.school_enrollment,
+                    st.total_days, st.attendance, st.other_trainings, st.udsi, st.certificate,
                     bd.aadhar, bd.account_number, bd.account_holder, bd.ifsc
                 FROM students s
                 LEFT JOIN student_training st ON s.can_id = st.can_id
                 LEFT JOIN bank_details bd ON s.can_id = bd.can_id
                 WHERE s.can_id IN (
-                    SELECT can_id FROM daily_attendance 
+                    SELECT can_id FROM daily_attendance
                     WHERE attendance_date = %s AND status = 'Present'
                 )
             """
@@ -866,11 +869,11 @@ def modal_data():
         else:
             # For non-attendance queries, don't join daily_attendance at all
             base_query = """
-                SELECT 
-                    s.*, 
-                    st.single_counselling, st.group_counselling, st.ojt, st.guest_lecture, 
-                    st.industrial_visit, st.assessment, st.assessment_date, st.school_enrollment, 
-                    st.total_days, st.attendance, st.other_trainings, st.udsi,
+                SELECT
+                    s.*,
+                    st.single_counselling, st.group_counselling, st.ojt, st.guest_lecture,
+                    st.industrial_visit, st.assessment, st.assessment_date, st.school_enrollment,
+                    st.total_days, st.attendance, st.other_trainings, st.udsi, st.certificate,
                     bd.aadhar, bd.account_number, bd.account_holder, bd.ifsc
                 FROM students s
                 LEFT JOIN student_training st ON s.can_id = st.can_id
@@ -879,7 +882,7 @@ def modal_data():
             """
             params = []
 
-        # NEW: apply batch filter based on students.created_date year
+        # apply batch filter based on students.created_date year
         if data_filter == 'oosc_3_0':
             base_query += " AND EXTRACT(YEAR FROM s.created_date) = 2025"
         elif data_filter == 'oosc_3_0_extension':
@@ -911,33 +914,33 @@ def modal_data():
         if trade:
             base_query += " AND LOWER(TRIM(s.trade)) = LOWER(%s)"
             params.append(trade)
-        
+
         if ojt_status:
             base_query += " AND LOWER(TRIM(st.ojt)) = LOWER(%s)"
             params.append(ojt_status)
-        
+
         if single_counselling:
             base_query += " AND LOWER(TRIM(st.single_counselling)) = LOWER(%s)"
             params.append(single_counselling)
-        
+
         if group_counselling:
             base_query += " AND LOWER(TRIM(st.group_counselling)) = LOWER(%s)"
             params.append(group_counselling)
-        
+
         if assessment:
             base_query += " AND LOWER(TRIM(st.assessment)) = LOWER(%s)"
             params.append(assessment)
-        
+
         if industrial_visit:
             base_query += " AND LOWER(TRIM(st.industrial_visit)) = LOWER(%s)"
             params.append(industrial_visit)
-        
+
         if school:
             if school == "Enrolled":
                 base_query += " AND st.school_enrollment IS NOT NULL AND TRIM(st.school_enrollment) <> ''"
             elif school == "Not Enrolled":
                 base_query += " AND (st.school_enrollment IS NULL OR TRIM(st.school_enrollment) = '')"
-        
+
         if other_trainings:
             if other_trainings == "Not Completed":
                 base_query += " AND (st.other_trainings IS NULL OR LOWER(TRIM(st.other_trainings)) = 'not completed')"
@@ -947,7 +950,7 @@ def modal_data():
 
         cursor.execute(base_query, params)
         students = cursor.fetchall()
-        
+
         # OPTIONAL: Get attendance details separately if needed for display
         attendance_details = {}
         if training_type == 'todays_attendance':
@@ -981,14 +984,14 @@ def modal_data():
                 student_dict['dob'] = student_dict['dob'].strftime('%d-%m-%Y')
             if student_dict.get('assessment_date'):
                 student_dict['assessment_date'] = student_dict['assessment_date'].strftime('%d-%m-%Y')
-            
+
             # Add attendance details if this is attendance modal
             if training_type == 'todays_attendance' and student_dict['can_id'] in attendance_details:
                 att_detail = attendance_details[student_dict['can_id']]
                 student_dict['attendance_date'] = att_detail['attendance_date'].strftime('%d-%m-%Y')
                 student_dict['marked_at'] = att_detail['marked_at'].strftime('%d-%m-%Y %H:%M:%S')
                 student_dict['status'] = att_detail['status']
-            
+
             result.append(student_dict)
 
         return jsonify({
@@ -1019,7 +1022,7 @@ def export_filtered_data():
         'center': request.args.get('center', ''),
         'gender': request.args.get('gender', ''),
         'trade': request.args.get('trade', ''),
-        # NEW: Batch/program filter, mirrors admin_dashboard() and modal_data()
+        # Batch/program filter, mirrors admin_dashboard() and modal_data()
         'data_filter': request.args.get('data_filter', '').strip()
     }
 
@@ -1028,11 +1031,11 @@ def export_filtered_data():
         cursor = conn.cursor(cursor_factory=extras.DictCursor)
 
         base_query = """
-            SELECT 
+            SELECT
                 s.can_id, s.student_name, s.father_name, s.mother_name, s.batch_id,
                 s.mobile, s.religion, s.category, s.dob, s.district, s.center, s.gender,
                 s.trade, st.single_counselling, st.group_counselling, st.ojt, st.guest_lecture,
-                st.industrial_visit, st.assessment, st.assessment_date, st.school_enrollment,
+                st.industrial_visit, st.assessment, st.assessment_date, st.certificate, st.school_enrollment,
                 st.total_days, st.attendance, st.other_trainings,
                 bd.aadhar, bd.account_number, bd.account_holder, bd.ifsc
             FROM students s
@@ -1043,7 +1046,7 @@ def export_filtered_data():
 
         params = []
 
-        # NEW: apply batch filter based on students.created_date year
+        # apply batch filter based on students.created_date year
         if filters['data_filter'] == 'oosc_3_0':
             base_query += " AND EXTRACT(YEAR FROM s.created_date) = 2025"
         elif filters['data_filter'] == 'oosc_3_0_extension':
@@ -1087,7 +1090,7 @@ def export_filtered_data():
             'CAN ID', 'Student Name', "Father's Name", "Mother's Name", 'Batch ID',
             'Mobile', 'Religion', 'Category', 'DOB', 'District', 'Center', 'Gender',
             'Trade', 'One to One Counselling', 'Group Counselling', 'OJT Status', 'Guest Lecture',
-            'Industrial Visit', 'Assessment', 'Assessment Date', 'School Enrollment',
+            'Industrial Visit', 'Assessment', 'Assessment Date', 'Certificate', 'School Enrollment',
             'Total Days', 'Attendance', 'Other Trainings',
             'Aadhar', 'Account Number', 'Account Holder', 'IFSC'
         ])
@@ -1102,6 +1105,7 @@ def export_filtered_data():
                 student['ojt'], student['guest_lecture'], student['industrial_visit'],
                 student['assessment'],
                 student['assessment_date'].strftime('%d-%m-%Y') if student['assessment_date'] else '',
+                student['certificate'],
                 student['school_enrollment'], student['total_days'], student['attendance'],
                 student['other_trainings'], student['aadhar'], student['account_number'],
                 student['account_holder'], student['ifsc']
