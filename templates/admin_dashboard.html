@@ -8,6 +8,452 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='css/admin_dashboard.css') }}" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+    rel="stylesheet" />
+
+  <!-- NEW: Light theme layer matching the requested look — soft
+       lavender-to-blue gradient background, clean white header bar,
+       white cards with a subtle diagonal shine, blue/indigo accents.
+       Overrides/extends base.css and admin_dashboard.css (outside this
+       file) without touching them. -->
+  <style>
+    * {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    body {
+      background: radial-gradient(135% 135% at 0% 0%, #4c6fe0 0%, #7b9aed 22%, #a8c0f0 42%, #e3ebfb 68%, #f8f9fe 100%);
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Decorative soft glow blobs floating behind the content for depth */
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    body::before {
+      width: 480px;
+      height: 480px;
+      top: -160px;
+      left: -140px;
+      background: radial-gradient(circle, rgba(37, 99, 235, 0.35), transparent 70%);
+      animation: floatBlob 14s ease-in-out infinite;
+    }
+
+    body::after {
+      width: 560px;
+      height: 560px;
+      bottom: -220px;
+      right: -160px;
+      background: radial-gradient(circle, rgba(34, 211, 238, 0.28), transparent 70%);
+      animation: floatBlob 16s ease-in-out infinite reverse;
+    }
+
+    @keyframes floatBlob {
+
+      0%,
+      100% {
+        transform: translate(0, 0) scale(1);
+      }
+
+      50% {
+        transform: translate(30px, -20px) scale(1.08);
+      }
+    }
+
+    .main-content {
+      padding: 36px 20px 64px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    .admin-title h1 {
+      font-size: 2.7rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      text-align: center;
+      background: linear-gradient(90deg, #1d4ed8 0%, #2563eb 45%, #0891b2 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 4px;
+    }
+
+    .admin-title::after {
+      content: "";
+      display: block;
+      width: 72px;
+      height: 4px;
+      margin: 10px auto 28px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #2563eb, #22d3ee);
+    }
+
+    /* Header bar */
+    .admin-header {
+      background: #ffffff;
+      border-radius: 18px;
+      box-shadow: 0 10px 30px rgba(79, 70, 229, 0.12), 0 2px 6px rgba(0, 0, 0, 0.04);
+      border: 1px solid rgba(37, 99, 235, 0.08);
+      padding: 22px 28px;
+      flex-wrap: wrap;
+      gap: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .admin-header::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, #2563eb, #22d3ee, #38bdf8);
+    }
+
+    .admin-header .flex.gap-2 {
+      flex-wrap: wrap;
+      gap: 12px !important;
+      align-items: center;
+    }
+
+    .admin-header select.form-select,
+    #dataFilterSelect {
+      border-radius: 10px;
+      border: 1.5px solid #bfdbfe;
+      padding: 10px 16px;
+      font-weight: 600;
+      color: #1d4ed8;
+      background-color: #fff;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    #dataFilterSelect:hover,
+    #dataFilterSelect:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+      outline: none;
+    }
+
+    .admin-header .btn {
+      border-radius: 10px;
+      padding: 11px 20px;
+      font-weight: 700;
+      border: none;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+    }
+
+    .admin-header .btn-primary {
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(79, 70, 229, 0.3);
+    }
+
+    .admin-header .btn-secondary {
+      background: linear-gradient(135deg, #60a5fa 0%, #2563eb 100%);
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(79, 70, 229, 0.25);
+    }
+
+    .admin-header .btn-outline {
+      background: #fff;
+      color: #1d4ed8;
+      border: 1.5px solid #bfdbfe;
+    }
+
+    .admin-header .btn:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.05);
+      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.3);
+    }
+
+    .admin-header .btn:active {
+      transform: translateY(0) scale(0.96);
+      filter: brightness(0.97);
+    }
+
+    /* Stat cards grid: fills the full width, cards stretch evenly whether
+       there are 6 cards (Extension filter) or 9 (All Batches / 2025-26) */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 18px;
+      width: 100%;
+      margin-top: 28px;
+    }
+
+    .stat-card {
+      position: relative;
+      overflow: hidden;
+      background: #ffffff;
+      border-radius: 16px;
+      border: 1px solid rgba(37, 99, 235, 0.08);
+      box-shadow: 0 8px 20px rgba(79, 70, 229, 0.08), 0 1px 3px rgba(0, 0, 0, 0.04);
+      padding: 20px 18px 20px 22px;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      min-height: 150px;
+      display: flex;
+      align-items: center;
+      opacity: 0;
+      animation: cardIn 0.5s ease forwards;
+    }
+
+    @keyframes cardIn {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .stats-grid .stat-card:nth-child(1) { animation-delay: 0.03s; }
+    .stats-grid .stat-card:nth-child(2) { animation-delay: 0.08s; }
+    .stats-grid .stat-card:nth-child(3) { animation-delay: 0.13s; }
+    .stats-grid .stat-card:nth-child(4) { animation-delay: 0.18s; }
+    .stats-grid .stat-card:nth-child(5) { animation-delay: 0.23s; }
+    .stats-grid .stat-card:nth-child(6) { animation-delay: 0.28s; }
+    .stats-grid .stat-card:nth-child(7) { animation-delay: 0.33s; }
+    .stats-grid .stat-card:nth-child(8) { animation-delay: 0.38s; }
+    .stats-grid .stat-card:nth-child(9) { animation-delay: 0.43s; }
+    .stats-grid .stat-card:nth-child(10) { animation-delay: 0.48s; }
+
+    /* left accent bar, colored per category */
+    .stat-card::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 4px;
+      background: var(--accent-color, #2563eb);
+      border-radius: 4px 0 0 4px;
+    }
+
+    /* subtle diagonal shine, top-left to bottom-right */
+    .stat-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 65%;
+      height: 100%;
+      background: linear-gradient(135deg, color-mix(in srgb, var(--accent-color, #2563eb) 8%, transparent) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 18px 38px rgba(79, 70, 229, 0.16), 0 4px 10px rgba(0, 0, 0, 0.06);
+      border-color: color-mix(in srgb, var(--accent-color, #2563eb) 40%, transparent);
+    }
+
+    .stat-card:active {
+      transform: translateY(-2px) scale(0.98);
+    }
+
+    /* "Click to view" hint, fades in on hover */
+    .stat-card .view-hint {
+      position: absolute;
+      bottom: 10px;
+      right: 14px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--accent-color, #2563eb);
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .stat-card:hover .view-hint {
+      opacity: 0.85;
+      transform: translateY(0);
+    }
+
+    /* Ripple effect on click */
+    .stat-card .ripple {
+      position: absolute;
+      border-radius: 50%;
+      transform: scale(0);
+      animation: rippleAnim 0.55s ease-out;
+      background: color-mix(in srgb, var(--accent-color, #2563eb) 35%, transparent);
+      pointer-events: none;
+    }
+
+    @keyframes rippleAnim {
+      to {
+        transform: scale(3.2);
+        opacity: 0;
+      }
+    }
+
+    /* Gentle pulse for Today's Attendance when it has a count */
+    .stat-card[data-type="todays_attendance"].has-value .stat-icon {
+      animation: iconPulse 2s ease-in-out infinite;
+    }
+
+    @keyframes iconPulse {
+
+      0%,
+      100% {
+        box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-color, #0ea5e9) 45%, transparent);
+      }
+
+      50% {
+        box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent-color, #0ea5e9) 0%, transparent);
+      }
+    }
+
+    /* Per-category accent colors */
+    .stat-card[data-type="todays_attendance"] { --accent-color: #0ea5e9; }
+    .stat-card[data-type="total"] { --accent-color: #2563eb; }
+    .stat-card[data-type="single_counselling"] { --accent-color: #ec4899; }
+    .stat-card[data-type="group_counselling"] { --accent-color: #f97316; }
+    .stat-card[data-type="ojt"] { --accent-color: #10b981; }
+    .stat-card[data-type="guest_lecture"] { --accent-color: #eab308; }
+    .stat-card[data-type="industrial_visit"] { --accent-color: #3b82f6; }
+    .stat-card[data-type="assessment"] { --accent-color: #8b5cf6; }
+    .stat-card[data-type="certificate"] { --accent-color: #14b8a6; }
+    .stat-card[data-type="other_trainings"] { --accent-color: #22c55e; }
+
+    .stat-card-content {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+      width: 100%;
+      position: relative;
+      z-index: 1;
+    }
+
+    .stat-icon {
+      font-size: 1.25rem;
+      color: var(--accent-color, #2563eb);
+      background: color-mix(in srgb, var(--accent-color, #2563eb) 14%, transparent);
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s ease;
+    }
+
+    .stat-card:hover .stat-icon {
+      transform: scale(1.08) rotate(-4deg);
+    }
+
+    .stat-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #475569;
+      line-height: 1.25;
+    }
+
+    .stat-numbers {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stat-value {
+      font-size: 1.9rem;
+      font-weight: 800;
+      color: #1d4ed8;
+      line-height: 1;
+    }
+
+    .stat-percentage {
+      background: color-mix(in srgb, var(--accent-color, #1d4ed8) 16%, transparent);
+      color: var(--accent-color, #1d4ed8);
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .app-footer {
+      opacity: 0.9;
+    }
+
+    /* Shimmering skeleton rows while modal data loads */
+    .skeleton-row td {
+      padding: 14px 10px !important;
+    }
+
+    .skeleton-bar {
+      height: 14px;
+      border-radius: 6px;
+      background: linear-gradient(90deg, #eef1ff 25%, #dde3fb 37%, #eef1ff 63%);
+      background-size: 400% 100%;
+      animation: shimmer 1.4s ease-in-out infinite;
+    }
+
+    @keyframes shimmer {
+      0% {
+        background-position: 100% 50%;
+      }
+
+      100% {
+        background-position: 0 50%;
+      }
+    }
+
+    /* Subtle pulse on the dropdown when the batch filter changes */
+    .filter-pulse {
+      animation: filterPulse 0.5s ease;
+    }
+
+    @keyframes filterPulse {
+      0% {
+        box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.45);
+      }
+
+      100% {
+        box-shadow: 0 0 0 10px rgba(37, 99, 235, 0);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .admin-title h1 {
+        font-size: 2rem;
+      }
+
+      .admin-header {
+        padding: 18px;
+      }
+
+      .stat-value {
+        font-size: 2rem;
+      }
+    }
+  </style>
 </head>
 
 <body>
@@ -24,7 +470,7 @@
           </div>
         </div>
         <div class="flex gap-2">
-          <!-- NEW: Batch / Program filter -->
+          <!-- Batch / Program filter -->
           <div class="filter-group" style="min-width: 220px;">
             <select id="dataFilterSelect" class="form-control form-select" onchange="changeDataFilter(this.value)">
               <option value="">All Batches</option>
@@ -58,12 +504,13 @@
 
         <!-- Today's Attendance -->
         <div class="stat-card" data-type="todays_attendance" onclick="openModal('todays_attendance')">
+          <span class="view-hint"><i class="fas fa-arrow-right"></i> View details</span>
           <div class="stat-card-content">
             <i class="fas fa-calendar-check stat-icon"></i>
             <div class="stat-info">
               <div class="stat-label">Today's Attendance</div>
               <div class="stat-numbers">
-                <div class="stat-value">{{ todays_attendance_count or 0 }}</div>
+                <div class="stat-value" data-count="{{ todays_attendance_count or 0 }}">0</div>
               </div>
             </div>
           </div>
@@ -72,25 +519,32 @@
 
         <!-- Total Students -->
         <div class="stat-card" data-type="total" onclick="openModal('total')">
+          <span class="view-hint"><i class="fas fa-arrow-right"></i> View details</span>
           <div class="stat-card-content">
             <i class="fas fa-users stat-icon"></i>
             <div class="stat-info">
               <div class="stat-label">Total Students</div>
               <div class="stat-numbers">
-                <div class="stat-value">{{ total_records or 0 }}</div>
+                <div class="stat-value" data-count="{{ total_records or 0 }}">0</div>
               </div>
             </div>
           </div>
         </div>
 
+        <!-- One to One / Group Counselling and OJT only apply to the OoSC
+             3.0 base batch (2025-26), not the Extension (2026-27) batch,
+             so they're hidden when that filter is selected. They remain
+             visible for "All Batches" and "OoSC 3.0 (2025-26)". -->
+        {% if data_filter != 'oosc_3_0_extension' %}
         <!-- Single Career Counselling -->
         <div class="stat-card" data-type="single_counselling" onclick="openModal('single_counselling')">
+          <span class="view-hint"><i class="fas fa-arrow-right"></i> View details</span>
           <div class="stat-card-content">
             <i class="fas fa-user stat-icon"></i>
             <div class="stat-info">
               <div class="stat-label">One to One Career Counselling</div>
               <div class="stat-numbers">
-                <div class="stat-value">{{ training_counts.single_completed or 0 }}</div>
+                <div class="stat-value" data-count="{{ training_counts.single_completed or 0 }}">0</div>
                 <div class="stat-percentage">
                   {% if total_records and total_records > 0 %}
                   {{ "%.1f"|format((training_counts.single_completed or 0) * 100.0 / total_records) }}%
@@ -105,12 +559,13 @@
 
         <!-- Group Career Counselling -->
         <div class="stat-card" data-type="group_counselling" onclick="openModal('group_counselling')">
+          <span class="view-hint"><i class="fas fa-arrow-right"></i> View details</span>
           <div class="stat-card-content">
             <i class="fas fa-users stat-icon"></i>
             <div class="stat-info">
               <div class="stat-label">Group Career Counselling</div>
               <div class="stat-numbers">
-                <div class="stat-value">{{ training_counts.group_completed or 0 }}</div>
+                <div class="stat-value" data-count="{{ training_counts.group_completed or 0 }}">0</div>
                 <div class="stat-percentage">
                   {% if total_records and total_records > 0 %}
                   {{ "%.1f"|format((training_counts.group_completed or 0) * 100.0 / total_records) }}%
@@ -125,12 +580,13 @@
 
         <!-- OJT Status -->
         <div class="stat-card" data-type="ojt" onclick="openModal('ojt')">
+          <span class="view-hint"><i class="fas fa-arrow-right"></i> View details</span>
           <div class="stat-card-content">
             <i class="fas fa-briefcase stat-icon"></i>
             <div class="stat-info">
               <div class="stat-label">OJT Status</div>
               <div class="stat-numbers">
-                <div class="stat-value">{{ training_counts.ojt_completed or 0 }}</div>
+                <div class="stat-value" data-count="{{ training_counts.ojt_completed or 0 }}">0</div>
                 <div class="stat-percentage">
                   {% if total_records and total_records > 0 %}
                   {{ "%.1f"|format((training_counts.ojt_completed or 0) * 100.0 / total_records) }}%
@@ -142,15 +598,17 @@
             </div>
           </div>
         </div>
+        {% endif %}
 
         <!-- Guest Lecture -->
         <div class="stat-card" data-type="guest_lecture" onclick="openModal('guest_lecture')">
+          <span class="view-hint"><i class="fas fa-arrow-right"></i> View details</span>
           <div class="stat-card-content">
             <i class="fas fa-chalkboard-teacher stat-icon"></i>
             <div class="stat-info">
               <div class="stat-label">Guest Lecture</div>
               <div class="stat-numbers">
-                <div class="stat-value">{{ training_counts.guest_lecture_completed or 0 }}</div>
+                <div class="stat-value" data-count="{{ training_counts.guest_lecture_completed or 0 }}">0</div>
                 <div class="stat-percentage">
                   {% if total_records and total_records > 0 %}
                   {{ "%.1f"|format((training_counts.guest_lecture_completed or 0) * 100.0 / total_records) }}%
@@ -163,14 +621,17 @@
           </div>
         </div>
 
-        <!-- Industrial Visit -->
+        <!-- Industrial Visit: not applicable to the OoSC 3.0 Extn
+             (2026-27) batch, so it's hidden when that filter is active. -->
+        {% if data_filter != 'oosc_3_0_extension' %}
         <div class="stat-card" data-type="industrial_visit" onclick="openModal('industrial_visit')">
+          <span class="view-hint"><i class="fas fa-arrow-right"></i> View details</span>
           <div class="stat-card-content">
             <i class="fas fa-industry stat-icon"></i>
             <div class="stat-info">
               <div class="stat-label">Industrial Visit</div>
               <div class="stat-numbers">
-                <div class="stat-value">{{ training_counts.industrial_visit_completed or 0 }}</div>
+                <div class="stat-value" data-count="{{ training_counts.industrial_visit_completed or 0 }}">0</div>
                 <div class="stat-percentage">
                   {% if total_records and total_records > 0 %}
                   {{ "%.1f"|format((training_counts.industrial_visit_completed or 0) * 100.0 / total_records) }}%
@@ -182,15 +643,17 @@
             </div>
           </div>
         </div>
+        {% endif %}
 
         <!-- Assessment -->
         <div class="stat-card" data-type="assessment" onclick="openModal('assessment')">
+          <span class="view-hint"><i class="fas fa-arrow-right"></i> View details</span>
           <div class="stat-card-content">
             <i class="fas fa-clipboard-check stat-icon"></i>
             <div class="stat-info">
               <div class="stat-label">Assessment</div>
               <div class="stat-numbers">
-                <div class="stat-value">{{ training_counts.assessment_completed or 0 }}</div>
+                <div class="stat-value" data-count="{{ training_counts.assessment_completed or 0 }}">0</div>
                 <div class="stat-percentage">
                   {% if total_records and total_records > 0 %}
                   {{ "%.1f"|format((training_counts.assessment_completed or 0) * 100.0 / total_records) }}%
@@ -203,14 +666,39 @@
           </div>
         </div>
 
+        <!-- Certificate Completed: not applicable to the OoSC 3.0
+             (2025-26) batch, so it's hidden when that filter is active. -->
+        {% if data_filter != 'oosc_3_0' %}
+        <div class="stat-card" data-type="certificate" onclick="openModal('certificate')">
+          <span class="view-hint"><i class="fas fa-arrow-right"></i> View details</span>
+          <div class="stat-card-content">
+            <i class="fas fa-award stat-icon"></i>
+            <div class="stat-info">
+              <div class="stat-label">Certification</div>
+              <div class="stat-numbers">
+                <div class="stat-value" data-count="{{ training_counts.certificate_completed or 0 }}">0</div>
+                <div class="stat-percentage">
+                  {% if total_records and total_records > 0 %}
+                  {{ "%.1f"|format((training_counts.certificate_completed or 0) * 100.0 / total_records) }}%
+                  {% else %}
+                  0.0%
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+
         <!-- Other Training -->
         <div class="stat-card" data-type="other_trainings" onclick="openModal('other_trainings')">
+          <span class="view-hint"><i class="fas fa-arrow-right"></i> View details</span>
           <div class="stat-card-content">
             <i class="fas fa-book stat-icon"></i>
             <div class="stat-info">
               <div class="stat-label">Post Training Progression</div>
               <div class="stat-numbers">
-                <div class="stat-value">{{ training_counts.other_training_completed or 0 }}</div>
+                <div class="stat-value" data-count="{{ training_counts.other_training_completed or 0 }}">0</div>
                 <div class="stat-percentage">
                   {% if total_records and total_records > 0 %}
                   {{ "%.1f"|format((training_counts.other_training_completed or 0) * 100.0 / total_records) }}%
@@ -235,7 +723,7 @@
             <div class="modal-filters">
               <form id="modalFilterForm">
                 <div class="filters-grid">
-                  <!-- NEW: Date Filter - ONLY shows for Today's Attendance -->
+                  <!-- Date Filter - ONLY shows for Today's Attendance -->
                   <div class="filter-group" id="dateFilterGroup" style="display: none;">
                     <label class="form-label">Select Date</label>
                     <input type="date" id="modalDate" name="date" class="form-control" />
@@ -296,7 +784,7 @@
                     </select>
                   </div>
 
-                  <!-- NEW: Batch / Program filter inside modal (kept in sync with header selector) -->
+                  <!-- Batch / Program filter inside modal (kept in sync with header selector) -->
                   <div class="filter-group">
                     <label class="form-label">Batch</label>
                     <select id="modalDataFilter" name="data_filter" class="form-control form-select">
@@ -367,6 +855,7 @@
                     <th>Industrial Visit</th>
                     <th>Assessment</th>
                     <th>Assessment Date</th>
+                    <th>Certificate</th>
                     <th>Total Days</th>
                     <th>Attendance</th>
                     <th>Post Training Progression</th>
@@ -440,11 +929,16 @@
       Una: ["Amb", "Gagret-1", "Haroli", "Jol", "Una"],
     };
 
-    // ---- NEW: Batch / Program (OoSC 3.0 vs OoSC 3.0 Extension) filter helpers ----
+    // ---- Batch / Program (OoSC 3.0 vs OoSC 3.0 Extension) filter helpers ----
 
     // Reloads the whole dashboard with the chosen batch filter applied,
     // so the stat cards (total_records, training_counts, etc.) reflect it server-side.
     function changeDataFilter(value) {
+      // NEW: quick visual feedback before the page reloads
+      const select = document.getElementById("dataFilterSelect");
+      if (select) {
+        select.classList.add("filter-pulse");
+      }
       const url = new URL(window.location.href);
       if (value) {
         url.searchParams.set("data_filter", value);
@@ -453,6 +947,63 @@
       }
       window.location.href = url.toString();
     }
+
+    // NEW: animate a number counting up from 0 to its target value
+    function animateCount(el, target, duration = 900) {
+      const start = performance.now();
+      const startVal = 0;
+      function step(now) {
+        const progress = Math.min((now - start) / duration, 1);
+        // ease-out cubic
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const current = Math.round(startVal + (target - startVal) * eased);
+        el.textContent = current.toLocaleString();
+        if (progress < 1) {
+          requestAnimationFrame(step);
+        } else {
+          el.textContent = target.toLocaleString();
+        }
+      }
+      requestAnimationFrame(step);
+    }
+
+    // NEW: run the count-up animation on every stat card, and mark
+    // Today's Attendance with .has-value so its icon pulses when > 0
+    function animateAllStatValues() {
+      document.querySelectorAll(".stat-value[data-count]").forEach((el) => {
+        const target = parseInt(el.getAttribute("data-count"), 10) || 0;
+        animateCount(el, target);
+      });
+
+      const attendanceCard = document.querySelector('.stat-card[data-type="todays_attendance"]');
+      if (attendanceCard) {
+        const val = parseInt(
+          attendanceCard.querySelector(".stat-value")?.getAttribute("data-count") || "0",
+          10
+        );
+        attendanceCard.classList.toggle("has-value", val > 0);
+      }
+    }
+
+    // NEW: material-style ripple effect on card click
+    function spawnRipple(event, card) {
+      const rect = card.getBoundingClientRect();
+      const ripple = document.createElement("span");
+      const size = Math.max(rect.width, rect.height);
+      ripple.className = "ripple";
+      ripple.style.width = ripple.style.height = `${size}px`;
+      ripple.style.left = `${event.clientX - rect.left - size / 2}px`;
+      ripple.style.top = `${event.clientY - rect.top - size / 2}px`;
+      card.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 600);
+    }
+
+    document.addEventListener("click", function (e) {
+      const card = e.target.closest(".stat-card");
+      if (card) {
+        spawnRipple(e, card);
+      }
+    });
 
     // Reads the current data_filter from the URL (used to keep modal/export in sync
     // with whatever batch is selected on the main dashboard).
@@ -507,6 +1058,7 @@
         guest_lecture: "Students with Guest Lecture Completed",
         industrial_visit: "Students with Industrial Visit Completed",
         assessment: "Students with Assessment Completed",
+        certificate: "Students with Certification Completed",
         other_trainings: "Students with Other Training Completed",
         todays_attendance: "Students Attendance by Date",
       };
@@ -537,7 +1089,7 @@
         '<option value="">All Centers</option>';
       document.getElementById("modalCenter").disabled = true;
 
-      // NEW: re-sync the batch filter dropdown inside the modal after the form reset
+      // Re-sync the batch filter dropdown inside the modal after the form reset
       const modalDataFilterSelect = document.getElementById("modalDataFilter");
       if (modalDataFilterSelect) modalDataFilterSelect.value = getActiveDataFilter();
 
@@ -583,8 +1135,12 @@
       dataFilter = ""
     ) {
       const tableBody = document.getElementById("modalTableBody");
-      tableBody.innerHTML =
-        '<tr><td colspan="29" class="text-center">Loading data...</td></tr>';
+      // NEW: shimmering skeleton rows instead of plain "Loading..." text
+      tableBody.innerHTML = Array.from({ length: 6 }).map(() => `
+        <tr class="skeleton-row">
+          ${Array.from({ length: 29 }).map(() => '<td><div class="skeleton-bar"></div></td>').join("")}
+        </tr>
+      `).join("");
 
       // Reset gender stats while loading
       updateGenderStats({
@@ -613,7 +1169,7 @@
 
           if (students.length === 0) {
             tableBody.innerHTML =
-              '<tr><td colspan="29" class="text-center">No records found</td></tr>';
+              '<tr><td colspan="30" class="text-center">No records found</td></tr>';
             // Update gender stats with zero values
             updateGenderStats({
               total: 0,
@@ -704,6 +1260,14 @@
                                     </span>
                                 </td>
                                 <td>${student.assessment_date || ""}</td>
+                                <td>
+                                    <span class="status-badge ${student.certificate === "Completed"
+                ? "status-completed"
+                : "status-not-completed"
+              }">
+                                        ${student.certificate || "Not Completed"}
+                                    </span>
+                                </td>
                                 <td>${student.total_days || 0}</td>
                                 <td>${student.attendance || 0}</td>
 
@@ -735,7 +1299,7 @@
         .catch((error) => {
           console.error("Error:", error);
           tableBody.innerHTML =
-            '<tr><td colspan="29" class="text-center">Error loading data</td></tr>';
+            '<tr><td colspan="30" class="text-center">Error loading data</td></tr>';
           // Reset gender stats on error
           updateGenderStats({
             total: 0,
@@ -748,8 +1312,11 @@
 
     // Initialize the form when DOM is loaded
     document.addEventListener("DOMContentLoaded", function () {
-      // NEW: sync batch filter dropdowns with the current URL
+      // Sync batch filter dropdowns with the current URL
       initDataFilterSelects();
+
+      // NEW: animate the stat card numbers counting up on load
+      animateAllStatValues();
 
       // Modal form district-center relationship
       document
@@ -785,7 +1352,7 @@
           const gender = this.elements.gender.value;
           const trade = this.elements.trade.value;
           const date = this.elements.date ? this.elements.date.value : "";
-          // NEW: read the batch filter chosen inside the modal (defaults to header's selection)
+          // Read the batch filter chosen inside the modal (defaults to header's selection)
           const dataFilter = this.elements.data_filter
             ? this.elements.data_filter.value
             : getActiveDataFilter();
@@ -803,7 +1370,7 @@
       .addEventListener("click", function () {
         const form = document.getElementById("modalFilterForm");
         const type = document.getElementById("trainingModal").dataset.type;
-        // NEW: include the batch filter in the export URL
+        // Include the batch filter in the export URL
         const dataFilter = form.data_filter ? form.data_filter.value : getActiveDataFilter();
 
         // Build URL with filters
@@ -829,7 +1396,6 @@
           trade: form.trade.value,
           other_trainings:
             form.querySelector('[name="other_trainings"]')?.value || "",
-          // NEW
           data_filter: form.data_filter ? form.data_filter.value : getActiveDataFilter(),
         };
       } else {
@@ -841,7 +1407,6 @@
           gender: "",
           trade: "",
           other_trainings: "",
-          // NEW
           data_filter: getActiveDataFilter(),
         };
       }
