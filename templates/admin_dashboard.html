@@ -902,46 +902,54 @@
 
   <script>
     const centerData = {
-      Bilaspur: ["Jhandutta", "Sadar", "Shri Naina Devi Ji", "Ghumarwin-1"],
+      "Bilaspur": ["Jhandutta", "Sadar", "Shri Naina Devi Ji", "Ghumarwin-1", "Swarghat", "Ghumarwin"],
+      "Chamba": ["Banikhet", "Chamba", "Chowari", "Garola", "Gehra", "Hardaspura", "Kalhel", "Kiani", "Mehla",
+        "Salooni", "Sihunta", "Sundla", "Tissa", "Bharmour"],
+      "Hamirpur": ["Hamirpur"],
+      "Kangra": ["Baijnath", "Nurpur", "Panchrukhi", "Rait", "Kangra", "Nagrota Surian", "Palampur"],
+      "Kullu": ["Anni", "Banjar", "Kullu-1", "Kullu-2", "Naggar", "Nirmand", "Bajaura", "Sainj"],
+      "Mandi": ["Sadar-2", "Seraj-2", "Aut", "Sunder Nagar"],
+      "Sirmour": ["Bakras", "Dadahu", "Narag", "Paonta Sahib", "Rajgarh", "Sataun", "Shillai", "Surla",
+        "Majra", "Nahan", "Sangrah", "Sarahan"],
+      "Solan": ["Arki", "Dharampur", "Dhandun", "Kandaghat", "Nalagarh", "Ramshehar"],
+      "Una": ["Amb", "Gagret-1", "Haroli", "Jol", "Una"],
+    };
+
+    // NEW: Center/Block list specific to the OoSC 3.0 Extn (2026-27)
+    // batch, from the "OoSC 3.0 Ext. Center List" sheet. This batch only
+    // runs in the districts/blocks listed here (note: no Hamirpur, and
+    // several districts have a different/smaller block list than the
+    // original OoSC 3.0 program above).
+    const centerExtensionData = {
+      Bilaspur: ["Ghumarwin", "Jhandutta", "Sadar", "Swarghat"],
       Chamba: [
         "Banikhet",
+        "Bharmour",
         "Chamba",
         "Chowari",
         "Garola",
         "Gehra",
-        "Hardaspura",
         "Kalhel",
-        "Kiani",
+        "Kiyani",
         "Mehla",
         "Salooni",
-        "Sihunta",
-        "Sundla",
         "Tissa",
       ],
-      Hamirpur: ["Hamirpur"],
-      Kangra: ["Baijnath", "Nurpur", "Panchrukhi", "Rait"],
-      Kullu: ["Anni", "Banjar", "Kullu-1", "Kullu-2", "Naggar", "Nirmand"],
-      Mandi: ["Sadar-2", "Seraj-2"],
+      Kangra: ["Kangra", "Nagrota Surian", "Nurpur", "Palampur"],
+      Kullu: ["Bajaura", "Banjar", "Sainj"],
+      Mandi: ["Aut", "Sadar", "Seraj 2", "Sunder Nagar"],
       Sirmour: [
-        "Bakras",
         "Dadahu",
+        "Majra",
+        "Nahan",
         "Narag",
         "Paonta Sahib",
         "Rajgarh",
-        "Sataun",
-        "Shillai",
-        "Surla",
-        "Majra",
+        "Sangrah",
+        "Sarahan",
       ],
-      Solan: [
-        "Arki",
-        "Dharampur",
-        "Dhandun",
-        "Kandaghat",
-        "Nalagarh",
-        "Ramshehar",
-      ],
-      Una: ["Amb", "Gagret-1", "Haroli", "Jol", "Una"],
+      Solan: ["Ramshaher"],
+      Una: ["Amb", "Haroli", "Jol", "Una"],
     };
 
     // ---- Batch / Program (OoSC 3.0 vs OoSC 3.0 Extension) filter helpers ----
@@ -1051,13 +1059,20 @@
       const centerSelect = document.getElementById("modalCenter");
       const selectedDistrict = districtSelect.value;
 
+      // NEW: use the Extension-specific center list when that batch is the
+      // one being filtered/viewed in the modal, so the centers shown
+      // actually match that batch's real district/block list.
+      const modalDataFilterSelect = document.getElementById("modalDataFilter");
+      const activeBatch = modalDataFilterSelect ? modalDataFilterSelect.value : getActiveDataFilter();
+      const activeCenterData = activeBatch === "oosc_3_0_extension" ? centerExtensionData : centerData;
+
       // Clear existing options
       centerSelect.innerHTML = '<option value="">All Centers</option>';
       centerSelect.disabled = !selectedDistrict;
 
-      if (selectedDistrict && centerData[selectedDistrict]) {
+      if (selectedDistrict && activeCenterData[selectedDistrict]) {
         centerSelect.disabled = false;
-        centerData[selectedDistrict].forEach((center) => {
+        activeCenterData[selectedDistrict].forEach((center) => {
           const option = document.createElement("option");
           option.value = center;
           option.textContent = center;
@@ -1353,6 +1368,13 @@
       document
         .getElementById("modalDistrict")
         .addEventListener("change", updateModalCenters);
+
+      // NEW: refresh the center list if the batch dropdown inside the
+      // modal is changed, since Extension uses a different center list
+      const modalBatchSelect = document.getElementById("modalDataFilter");
+      if (modalBatchSelect) {
+        modalBatchSelect.addEventListener("change", updateModalCenters);
+      }
 
       // Flash messages timeout
       const flashMessages = document.querySelectorAll(".alert");
