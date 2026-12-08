@@ -440,16 +440,16 @@
       }
     }
 
-    /* NEW: For the OoSC 3.0 Extn (2026-27) batch, One to One Counselling,
-       Group Counselling, OJT Status and Industrial Visit don't apply, so
-       hide those columns in the modal table (matches the stat cards that
-       are already hidden for this batch on the main dashboard). */
+    /* For the OoSC 3.0 Extn (2026-27) batch, One to One Counselling,
+       OJT Status and Industrial Visit don't apply, so hide those columns
+       in the modal table (matches the stat cards that are already hidden
+       for this batch on the main dashboard).
+       UPDATED: Group Counselling (column 15) is now SHOWN for this batch,
+       so it has been removed from this hide list. */
     #modalTable.hide-extension-cols thead th:nth-child(14),
-    #modalTable.hide-extension-cols thead th:nth-child(15),
     #modalTable.hide-extension-cols thead th:nth-child(16),
     #modalTable.hide-extension-cols thead th:nth-child(18),
     #modalTable.hide-extension-cols tbody td:nth-child(14),
-    #modalTable.hide-extension-cols tbody td:nth-child(15),
     #modalTable.hide-extension-cols tbody td:nth-child(16),
     #modalTable.hide-extension-cols tbody td:nth-child(18) {
       display: none;
@@ -546,10 +546,12 @@
           </div>
         </div>
 
-        <!-- One to One / Group Counselling and OJT only apply to the OoSC
-             3.0 base batch (2025-26), not the Extension (2026-27) batch,
-             so they're hidden when that filter is selected. They remain
-             visible for "All Batches" and "OoSC 3.0 (2025-26)". -->
+        <!-- One to One Counselling and OJT only apply to the OoSC 3.0 base
+             batch (2025-26), not the Extension (2026-27) batch, so they're
+             hidden when that filter is selected. They remain visible for
+             "All Batches" and "OoSC 3.0 (2025-26)".
+             UPDATED: Group Career Counselling is now shown for ALL batches,
+             including the Extension batch. -->
         {% if data_filter != 'oosc_3_0_extension' %}
         <!-- Single Career Counselling -->
         <div class="stat-card" data-type="single_counselling" onclick="openModal('single_counselling')">
@@ -571,8 +573,9 @@
             </div>
           </div>
         </div>
+        {% endif %}
 
-        <!-- Group Career Counselling -->
+        <!-- Group Career Counselling (shown for ALL batches incl. Extension) -->
         <div class="stat-card" data-type="group_counselling" onclick="openModal('group_counselling')">
           <span class="view-hint"><i class="fas fa-arrow-right"></i> View details</span>
           <div class="stat-card-content">
@@ -593,6 +596,7 @@
           </div>
         </div>
 
+        {% if data_filter != 'oosc_3_0_extension' %}
         <!-- OJT Status -->
         <div class="stat-card" data-type="ojt" onclick="openModal('ojt')">
           <span class="view-hint"><i class="fas fa-arrow-right"></i> View details</span>
@@ -1044,9 +1048,10 @@
       if (modalSelect) modalSelect.value = current;
     }
 
-    // NEW: Hide/show the One to One Counselling, Group Counselling,
-    // OJT Status and Industrial Visit columns in the modal table based on
-    // the active batch filter (they don't apply to OoSC 3.0 Extn 2026-27).
+    // Hide/show the One to One Counselling, OJT Status and Industrial Visit
+    // columns in the modal table based on the active batch filter (they
+    // don't apply to OoSC 3.0 Extn 2026-27).
+    // UPDATED: Group Counselling stays visible for the Extension batch.
     function applyModalColumnVisibility(dataFilter) {
       const table = document.getElementById("modalTable");
       if (!table) return;
